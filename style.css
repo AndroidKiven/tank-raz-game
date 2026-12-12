@@ -26,8 +26,11 @@ html, body {
   overscroll-behavior: none;
 }
 
-button, input[type="range"], .book-card, .zone-card, .word-chip {
+button, .book-card, .zone-card, .word-chip {
   touch-action: manipulation;
+}
+input[type="range"] {
+  touch-action: pan-x;
 }
 
 body {
@@ -888,6 +891,23 @@ body {
 }
 .speed-label { white-space: nowrap; }
 .speed-icon { font-size: 15px; }
+.btn-rate-step {
+  border: 1.5px solid #475569;
+  background: #1E293B;
+  color: #E2E8F0;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 6px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.btn-rate-step:active { transform: scale(0.94); }
+.btn-rate-step.light {
+  border-color: #CBD5E1;
+  background: #F8FAFC;
+  color: #1E293B;
+}
 .speed-value {
   min-width: 44px;
   text-align: right;

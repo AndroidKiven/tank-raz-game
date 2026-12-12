@@ -204,12 +204,16 @@
   function pickVoice() {
     if (!('speechSynthesis' in window)) return null;
     const voices = window.speechSynthesis.getVoices() || [];
-    const preferNames = ['Samantha', 'Google US English', 'Karen', 'Alex', 'Victoria', 'Daniel'];
+    const enVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+    // 安卓平板优先选用本地离线语音（localService=true），确保 utterance.rate 语速调节 100% 生效
+    const localEn = enVoices.filter(v => v.localService);
+    const pool = localEn.length > 0 ? localEn : enVoices;
+    const preferNames = ['Samantha', 'Google US English', 'Karen', 'Alex', 'Victoria', 'Daniel', 'en-us'];
     for (const name of preferNames) {
-      const v = voices.find(item => item.name.includes(name) && item.lang.startsWith('en'));
+      const v = pool.find(item => item.name.toLowerCase().includes(name.toLowerCase()));
       if (v) return v;
     }
-    return voices.find(v => v.lang === 'en-US') || voices.find(v => v.lang.startsWith('en')) || null;
+    return pool.find(v => v.lang.toLowerCase() === 'en-us') || pool[0] || null;
   }
   if ('speechSynthesis' in window) {
     window.speechSynthesis.onvoiceschanged = () => { preferredVoice = pickVoice(); };
@@ -228,12 +232,15 @@
   function speakSingleWord(word) {
     if (!('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(word.replace(/[^a-zA-Z0-9'-]/g, ''));
-    u.lang = 'en-US';
-    u.rate = Math.max(0.7, state.settings.rate - 0.08);
-    if (!preferredVoice) preferredVoice = pickVoice();
-    if (preferredVoice) u.voice = preferredVoice;
-    window.speechSynthesis.speak(u);
+    const cleanWord = word.replace(/[^a-zA-Z0-9'-]/g, '');
+    setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(cleanWord);
+      u.lang = 'en-US';
+      if (!preferredVoice) preferredVoice = pickVoice();
+      if (preferredVoice) u.voice = preferredVoice;
+      u.rate = Math.max(0.4, Math.min(1.5, state.settings.rate));
+      window.speechSynthesis.speak(u);
+    }, 45);
   }
 
   function speakSentenceWithHighlight(sentence, onDone) {
@@ -267,22 +274,25 @@
       return;
     }
 
-    const u = new SpeechSynthesisUtterance(sentence);
-    u.lang = 'en-US';
-    u.rate = state.settings.rate;
-    if (!preferredVoice) preferredVoice = pickVoice();
-    if (preferredVoice) u.voice = preferredVoice;
+    const speakDelayId = setTimeout(() => {
+      const u = new SpeechSynthesisUtterance(sentence);
+      u.lang = 'en-US';
+      if (!preferredVoice) preferredVoice = pickVoice();
+      if (preferredVoice) u.voice = preferredVoice;
+      u.rate = Math.max(0.4, Math.min(1.5, state.settings.rate));
 
-    u.onend = () => {
-      const endId = setTimeout(finishOnce, 220);
-      battle.leadTimerIds.push(endId);
-    };
-    u.onerror = () => {
-      const endId = setTimeout(finishOnce, 300);
-      battle.leadTimerIds.push(endId);
-    };
+      u.onend = () => {
+        const endId = setTimeout(finishOnce, 220);
+        battle.leadTimerIds.push(endId);
+      };
+      u.onerror = () => {
+        const endId = setTimeout(finishOnce, 300);
+        battle.leadTimerIds.push(endId);
+      };
 
-    window.speechSynthesis.speak(u);
+      window.speechSynthesis.speak(u);
+    }, 45);
+    battle.leadTimerIds.push(speakDelayId);
 
     // 超时保险，防止个别浏览器 onend 未触发
     const safetyId = setTimeout(finishOnce, Math.max(2400, words.length * msPerWord + 1400));
@@ -1340,11 +1350,22 @@
     if (settingVal) settingVal.textContent = `${val}x`;
   }
 
-  function updateRate(newRate) {
-    const clamped = Math.max(0.5, Math.min(1.3, parseFloat(newRate) || 0.88));
+  let rateReplayTimer = null;
+  function updateRate(newRate, replayIfInBattle = false) {
+    const clamped = Math.max(0.4, Math.min(1.5, parseFloat(newRate) || 0.88));
     state.settings.rate = Math.round(clamped * 100) / 100;
     persistSave();
     syncRateUI();
+
+    if (replayIfInBattle && battle.active && battle.phase !== 'firing' && battle.phase !== 'victory') {
+      clearTimeout(rateReplayTimer);
+      rateReplayTimer = setTimeout(() => {
+        if (battle.active && battle.phase !== 'firing' && battle.phase !== 'victory') {
+          stopListening();
+          beginLeadReading();
+        }
+      }, 280);
+    }
   }
 
   function syncSettingsUI() {
@@ -1492,21 +1513,41 @@
     document.getElementById('btn-close-settings').addEventListener('click', closeSettings);
     document.getElementById('btn-settings-ok').addEventListener('click', closeSettings);
 
-    document.getElementById('setting-rate-slider').addEventListener('input', (e) => {
-      updateRate(e.target.value);
+    const onSettingRate = (e) => updateRate(e.target.value, false);
+    const onBattleRate = (e) => updateRate(e.target.value, true);
+    document.getElementById('setting-rate-slider').addEventListener('input', onSettingRate);
+    document.getElementById('setting-rate-slider').addEventListener('change', onSettingRate);
+    document.getElementById('battle-rate-slider').addEventListener('input', onBattleRate);
+    document.getElementById('battle-rate-slider').addEventListener('change', onBattleRate);
+
+    document.getElementById('btn-battle-rate-minus').addEventListener('click', () => {
+      SoundFX.playClick();
+      updateRate(state.settings.rate - 0.1, true);
     });
-    document.getElementById('battle-rate-slider').addEventListener('input', (e) => {
-      updateRate(e.target.value);
+    document.getElementById('btn-battle-rate-plus').addEventListener('click', () => {
+      SoundFX.playClick();
+      updateRate(state.settings.rate + 0.1, true);
     });
+    document.getElementById('btn-setting-rate-minus').addEventListener('click', () => {
+      SoundFX.playClick();
+      updateRate(state.settings.rate - 0.1, false);
+    });
+    document.getElementById('btn-setting-rate-plus').addEventListener('click', () => {
+      SoundFX.playClick();
+      updateRate(state.settings.rate + 0.1, false);
+    });
+
     document.getElementById('btn-test-rate').addEventListener('click', () => {
       if (!('speechSynthesis' in window)) return;
       window.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance('This is a big tank. I can read it!');
-      u.lang = 'en-US';
-      u.rate = state.settings.rate;
-      if (!preferredVoice) preferredVoice = pickVoice();
-      if (preferredVoice) u.voice = preferredVoice;
-      window.speechSynthesis.speak(u);
+      setTimeout(() => {
+        const u = new SpeechSynthesisUtterance('This is a big tank. I can read it!');
+        u.lang = 'en-US';
+        if (!preferredVoice) preferredVoice = pickVoice();
+        if (preferredVoice) u.voice = preferredVoice;
+        u.rate = Math.max(0.4, Math.min(1.5, state.settings.rate));
+        window.speechSynthesis.speak(u);
+      }, 45);
     });
     document.querySelectorAll('#setting-mic-mode button').forEach(btn => {
       btn.addEventListener('click', () => {

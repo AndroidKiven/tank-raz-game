@@ -173,10 +173,10 @@
       </div>
 
       <div class="battle-speed-row" title="家长实时调节领读语速">
-        <span class="speed-label">🔊 领读语速</span>
-        <span class="speed-icon">🐢</span>
-        <input type="range" id="battle-rate-slider" class="rate-slider" min="0.50" max="1.30" step="0.05" value="0.88" />
-        <span class="speed-icon">🐇</span>
+        <span class="speed-label">🔊 语速</span>
+        <button id="btn-battle-rate-minus" class="btn-rate-step" type="button" aria-label="变慢">🐢 -</button>
+        <input type="range" id="battle-rate-slider" class="rate-slider" min="0.40" max="1.50" step="0.05" value="0.88" />
+        <button id="btn-battle-rate-plus" class="btn-rate-step" type="button" aria-label="变快">+ 🐇</button>
         <span id="battle-rate-value" class="speed-value">0.88x</span>
       </div>
     </section>
@@ -249,9 +249,9 @@
           <button id="btn-test-rate" class="btn-test-rate" type="button">🔊 试听语速</button>
         </div>
         <div class="setting-slider-row">
-          <span>🐢 0.5x</span>
-          <input type="range" id="setting-rate-slider" class="rate-slider" min="0.50" max="1.30" step="0.05" value="0.88" />
-          <span>1.3x 🐇</span>
+          <button id="btn-setting-rate-minus" class="btn-rate-step light" type="button">🐢 -</button>
+          <input type="range" id="setting-rate-slider" class="rate-slider" min="0.40" max="1.50" step="0.05" value="0.88" />
+          <button id="btn-setting-rate-plus" class="btn-rate-step light" type="button">+ 🐇</button>
         </div>
       </div>
 
