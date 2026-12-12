@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="坦克RAZ-A" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
+  <meta name="theme-color" content="#2563EB" />
+  <link rel="manifest" href="manifest.json" />
+  <title>钢铁坦克大作战 · RAZ Level A 开口冲锋</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 顶部常驻状态栏 -->
+  <header class="top-hud">
+    <div class="hud-left">
+      <button id="btn-home-logo" class="logo-btn" title="返回大厅">
+        <span class="logo-icon">🛡️</span>
+        <span class="logo-text">坦克大作战 <small>RAZ A</small></span>
+      </button>
+    </div>
+    <div class="hud-center">
+      <div class="stat-pill stat-stars" title="已通关绘本数">
+        <span>⭐</span>
+        <span id="hud-cleared">0 / 93</span>
+      </div>
+      <div class="stat-pill stat-gears" title="能量齿轮">
+        <span>⚙️</span>
+        <span id="hud-gears">0</span>
+      </div>
+    </div>
+    <div class="hud-right">
+      <button id="btn-open-garage" class="hud-action-btn garage-btn">🏭 坦克车库</button>
+      <button id="btn-open-settings" class="hud-action-btn settings-btn" title="家长设置">⚙️</button>
+    </div>
+  </header>
+
+  <!-- 屏幕 1：首页选关大厅 -->
+  <main id="screen-home" class="screen active">
+    <section class="hero-banner">
+      <div class="banner-tank-preview" id="banner-tank-svg"></div>
+      <div class="banner-info">
+        <div class="banner-tag" id="banner-tank-name">当前出战：摩根坦克</div>
+        <h1 class="banner-title">大声读出英语句子，给坦克充能开炮！</h1>
+        <p class="banner-sub" id="banner-unlock-hint">再打通 3 关，即可解锁人气王牌【卡尔44】！</p>
+        <div class="banner-actions">
+          <button id="btn-quick-play" class="btn-primary-huge">
+            🚀 快速开战：<span id="quick-play-label">000 - A Fish Sees</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <section class="map-section">
+      <div class="map-tabs">
+        <button class="map-tab active" data-view="zones">🗺️ 10 大句型战区</button>
+        <button class="map-tab" data-view="all">📚 全部 93 本书 (000–092)</button>
+      </div>
+
+      <!-- 视角一：10 大句型战区 -->
+      <div id="view-zones" class="map-view active">
+        <div id="zones-grid" class="zones-grid"></div>
+        <div id="zone-detail-panel" class="zone-detail-panel hidden">
+          <div class="zone-detail-header">
+            <button id="btn-back-zones" class="btn-secondary">⬅️ 返回 10 大战区</button>
+            <div>
+              <h2 id="zone-detail-title">战区名称</h2>
+              <p id="zone-detail-hint">核心句型</p>
+            </div>
+          </div>
+          <div id="zone-books-grid" class="books-grid"></div>
+        </div>
+      </div>
+
+      <!-- 视角二：全部 93 本书 -->
+      <div id="view-all" class="map-view">
+        <div class="search-bar-wrap">
+          <input id="book-search-input" type="text" placeholder="🔍 输入书号（如 029）或书名搜索..." />
+        </div>
+        <div id="all-books-grid" class="books-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 屏幕 2：坦克战斗舞台 -->
+  <main id="screen-battle" class="screen">
+    <div class="battle-topbar">
+      <button id="btn-battle-back" class="btn-secondary">⬅️ 返回地图</button>
+      <div class="battle-book-meta">
+        <span id="battle-book-title" class="battle-book-title">000 - A Fish Sees</span>
+        <span id="battle-sight-words" class="sight-badge">高频词：sees, a</span>
+      </div>
+      <div class="battle-step-pill" id="battle-step-pill">第 1 / 7 句</div>
+    </div>
+
+    <!-- 超大句子指读卡片 -->
+    <section class="sentence-card" id="sentence-card">
+      <div id="sentence-words" class="sentence-words"></div>
+      <button id="btn-replay-tts" class="btn-replay" title="再听领读一遍">
+        🔊<span>再听</span>
+      </button>
+    </section>
+
+    <!-- 卡通机械战斗舞台 -->
+    <section class="battle-arena" id="battle-arena">
+      <div class="arena-sky">
+        <div class="cloud c1"></div>
+        <div class="cloud c2"></div>
+        <div class="mountain m1"></div>
+        <div class="mountain m2"></div>
+      </div>
+
+      <!-- 我方坦克 -->
+      <div class="combatant hero-side" id="hero-tank-wrap">
+        <div class="charge-aura" id="hero-charge-aura"></div>
+        <div id="hero-tank-slot" class="tank-slot"></div>
+        <div class="combatant-tag hero-tag" id="battle-hero-name">摩根坦克</div>
+      </div>
+
+      <!-- 炮弹与爆炸粒子层 -->
+      <div id="fx-layer" class="fx-layer"></div>
+
+      <!-- 敌方怪兽 Boss -->
+      <div class="combatant boss-side" id="boss-tank-wrap">
+        <div class="boss-shields-wrap">
+          <div class="boss-name-bar">
+            <span id="battle-boss-name">多兹拉怪兽</span>
+            <span id="boss-hp-text">7 / 7</span>
+          </div>
+          <div id="boss-shields" class="boss-shields"></div>
+        </div>
+        <div id="boss-tank-slot" class="tank-slot"></div>
+      </div>
+
+      <div class="arena-ground"></div>
+    </section>
+
+    <!-- 底部声控雷达操作面板 -->
+    <section class="radar-panel" id="radar-panel">
+      <div class="radar-top">
+        <div id="radar-status-text" class="radar-status-text">🔊 先听坦克领读句子...</div>
+        <div class="radar-mode-badge" id="radar-mode-badge">🎯 英文发音检测</div>
+      </div>
+
+      <div id="radar-heard-box" class="radar-heard-box hidden">
+        <span>👂 听到：</span>
+        <span id="radar-heard-text" class="radar-heard-text">等待开口...</span>
+      </div>
+
+      <div class="radar-meter-row">
+        <div id="radar-bars" class="radar-bars"></div>
+        <div class="radar-progress-wrap">
+          <div class="radar-progress-track">
+            <div id="radar-progress-fill" class="radar-progress-fill"></div>
+          </div>
+          <span id="radar-percent" class="radar-percent">0%</span>
+        </div>
+      </div>
+
+      <div class="radar-controls">
+        <button id="btn-speak" class="btn-speak-huge" disabled>
+          <span class="mic-icon">🎤</span>
+          <span id="btn-speak-label">准备领读中...</span>
+        </button>
+        <button id="btn-parent-pass" class="btn-parent-subtle btn-parent-pass" title="家长辅助：孩子读得差不多对了，直接放行开炮">
+          ⚡ 放行开炮
+        </button>
+        <button id="btn-parent-retry" class="btn-parent-subtle" title="家长辅助：让怪兽挡住重读本句">
+          🛡️ 重读
+        </button>
+      </div>
+
+      <div class="battle-speed-row" title="家长实时调节领读语速">
+        <span class="speed-label">🔊 领读语速</span>
+        <span class="speed-icon">🐢</span>
+        <input type="range" id="battle-rate-slider" class="rate-slider" min="0.50" max="1.30" step="0.05" value="0.88" />
+        <span class="speed-icon">🐇</span>
+        <span id="battle-rate-value" class="speed-value">0.88x</span>
+      </div>
+    </section>
+  </main>
+
+  <!-- 屏幕 3：坦克车库与改装工坊 -->
+  <main id="screen-garage" class="screen">
+    <div class="garage-header">
+      <button id="btn-garage-back" class="btn-secondary">⬅️ 返回大厅</button>
+      <h2>🏭 英雄坦克车库 & 改装工坊</h2>
+      <div class="stat-pill stat-gears">⚙️ <span id="garage-gears">0</span></div>
+    </div>
+
+    <div class="garage-showcase">
+      <div id="garage-preview-svg" class="garage-preview-svg"></div>
+      <div class="garage-preview-info">
+        <span id="garage-preview-badge" class="badge-pill">初始主力</span>
+        <h3 id="garage-preview-name">摩根坦克 (MORGAN)</h3>
+        <p id="garage-preview-desc">硬朗双履带英雄战车</p>
+        <div class="garage-equipped-tags">
+          <span id="garage-paint-tag">🎨 经典钢绿</span>
+          <span id="garage-ammo-tag">🔵 蓝能穿甲弹</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="garage-tabs">
+      <button class="garage-tab active" data-tab="tanks">🚜 英雄坦克 (7)</button>
+      <button class="garage-tab" data-tab="paints">🎨 车身涂装 (6)</button>
+      <button class="garage-tab" data-tab="ammo">💥 炮弹特效 (5)</button>
+    </div>
+
+    <div id="garage-items-grid" class="garage-items-grid"></div>
+  </main>
+
+  <!-- 弹窗 1：过关胜利弹窗 -->
+  <div id="modal-victory" class="modal hidden">
+    <div class="modal-card victory-card">
+      <div class="victory-stars">⭐⭐⭐</div>
+      <h2 class="victory-title">大获全胜！Boss 被击飞啦！</h2>
+      <p id="victory-book-info" class="victory-sub">已完成：000 - A Fish Sees（7/7 句）</p>
+      <div class="victory-reward-box">
+        <span>⚙️ 获得能量齿轮：</span>
+        <strong id="victory-gears">+45</strong>
+      </div>
+      <div id="victory-unlock-banner" class="victory-unlock-banner hidden">
+        <div class="unlock-title">🎉 新王牌坦克解锁！</div>
+        <div id="victory-unlock-svg" class="unlock-svg"></div>
+        <div id="victory-unlock-name" class="unlock-name">卡尔44 (KARL-44)</div>
+        <button id="btn-equip-unlocked" class="btn-gold">⚡ 立即换上出战！</button>
+      </div>
+      <div class="victory-actions">
+        <button id="btn-victory-next" class="btn-primary-huge">➡️ 下一关继续冲锋</button>
+        <button id="btn-victory-home" class="btn-secondary">🗺️ 返回地图</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 2：家长设置 -->
+  <div id="modal-settings" class="modal hidden">
+    <div class="modal-card settings-card">
+      <div class="modal-header">
+        <h2>⚙️ 家长设置</h2>
+        <button id="btn-close-settings" class="btn-close">✕</button>
+      </div>
+
+      <div class="setting-group">
+        <div class="setting-label-row">
+          <label for="setting-rate-slider">🔊 领读语速：<strong id="setting-rate-value">0.88x</strong></label>
+          <button id="btn-test-rate" class="btn-test-rate" type="button">🔊 试听语速</button>
+        </div>
+        <div class="setting-slider-row">
+          <span>🐢 0.5x</span>
+          <input type="range" id="setting-rate-slider" class="rate-slider" min="0.50" max="1.30" step="0.05" value="0.88" />
+          <span>1.3x 🐇</span>
+        </div>
+      </div>
+
+      <div class="setting-group">
+        <label>🎤 跟读检测方式</label>
+        <div class="segmented-control" id="setting-mic-mode">
+          <button data-val="speech" class="active">🎯 英文发音检测</button>
+          <button data-val="mic">🎤 声控音量</button>
+          <button data-val="tap">⚡ 点击充能</button>
+        </div>
+        <p class="setting-hint">
+          <strong>英文发音检测（免费）</strong>：实时识别孩子读的英文，读对的词立刻变绿！已针对 4 岁半幼儿做高容错优化（近音词/单复数/弱读词均容错，差不多读对即可开炮）。推荐用 <strong>Safari / Edge</strong> 打开。
+        </p>
+      </div>
+
+      <div class="setting-group">
+        <label>📡 声控灵敏度（环境较吵可调低）</label>
+        <div class="segmented-control" id="setting-sensitivity">
+          <button data-val="low">低（防噪音）</button>
+          <button data-val="medium" class="active">中（推荐）</button>
+          <button data-val="high">高（轻声可触发）</button>
+        </div>
+      </div>
+
+      <div class="setting-group toggle-row">
+        <label for="setting-auto-listen">⚡ 领读完毕自动开启声控监听（孩子不用每次点按钮）</label>
+        <input type="checkbox" id="setting-auto-listen" checked />
+      </div>
+
+      <div class="setting-tip-box">
+        <strong>💡 Mac / iPad 开启真麦克风小贴士：</strong><br />
+        如果直接双击打开 <code>index.html</code> 导致浏览器拦截麦克风，可在桌面文件夹内运行：
+        <code>python3 -m http.server 8080</code>，然后在浏览器打开 <code>http://localhost:8080</code> 即可畅玩真声控！
+      </div>
+
+      <div class="settings-footer">
+        <button id="btn-reset-progress" class="btn-danger-outline">🗑️ 重置全部进度</button>
+        <button id="btn-settings-ok" class="btn-primary">完成</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="sentences.js"></script>
+  <script src="tanks-svg.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
